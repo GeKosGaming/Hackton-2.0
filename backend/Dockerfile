@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY backend/app /app/app
 COPY backend/tests /app/backend/tests
-COPY hack2-main/corneal_ulcer_segmentation /app/hack2-main/corneal_ulcer_segmentation
+COPY hack2-main /app/hack2-main
 
 ENV PYTHONPATH=/app/hack2-main/corneal_ulcer_segmentation/src:$PYTHONPATH
 

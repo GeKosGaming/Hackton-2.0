@@ -4,9 +4,23 @@ from pathlib import Path
 from typing import List
 
 
+def _resolve_base_dir() -> Path:
+    env_root = os.getenv("APP_BASE_DIR")
+    if env_root:
+        return Path(env_root).resolve()
+    config_path = Path(__file__).resolve()
+    candidates = [config_path.parent, *config_path.parents]
+    for parent in candidates:
+        if (parent / "hack2-main" / "corneal_ulcer_segmentation").exists():
+            return parent
+    if len(config_path.parents) > 1:
+        return config_path.parents[1]
+    return config_path.parent
+
+
 @dataclass(frozen=True)
 class Settings:
-    base_dir: Path = Path(__file__).resolve().parents[2]
+    base_dir: Path = _resolve_base_dir()
     vendor_root: Path = base_dir / "hack2-main" / "corneal_ulcer_segmentation"
     vendor_src_dir: Path = vendor_root / "src"
     vendor_inference_path: Path = vendor_root / "inference.py"
