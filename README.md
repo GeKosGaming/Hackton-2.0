@@ -26,6 +26,24 @@ docker compose up --build
 
 Open the UI at [http://localhost:3000](http://localhost:3000).
 
+## Post-processing controls
+
+The backend applies a lightweight post-processing step after inference to reduce
+false positives (tear film glare/branches) and smooth edges. You can tune it via
+environment variables (see `docker-compose.yml`):
+
+- `MODEL_THRESHOLD` (default `0.65`): probability threshold for binarization.
+- `MIN_COMPONENT_AREA` (default `800`): remove connected components smaller than
+  this pixel area.
+- `MORPH_KERNEL` (default `7`): kernel size (pixels) for morphological
+  open+close smoothing.
+
+Recommendations:
+
+- If the mask is too thick or disappearing, lower `MODEL_THRESHOLD` or
+  `MIN_COMPONENT_AREA`.
+- If you see too much noise, raise `MODEL_THRESHOLD` or `MIN_COMPONENT_AREA`.
+
 ## API usage
 
 Health check:

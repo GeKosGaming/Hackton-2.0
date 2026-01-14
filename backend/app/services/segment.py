@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 from typing import Any, Dict
 
@@ -10,6 +11,7 @@ from app.config import settings
 from app.services.vendor_inference import VendorInference
 from app.utils.base64io import png_base64
 from app.utils.overlay import create_overlay
+from app.utils.postprocess import binarize, morph_smooth, remove_small_components
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +32,13 @@ class SegmentService:
         if input_hash in self._cache:
             return self._cache[input_hash]
         start = time.perf_counter()
-        mask = self._vendor.predict(image)
-        mask = (mask > 0).astype("uint8")
+        prob = self._vendor.predict(image)
+        thr = float(os.getenv("MODEL_THRESHOLD", "0.65"))
+        min_area = int(os.getenv("MIN_COMPONENT_AREA", "800"))
+        kernel_size = int(os.getenv("MORPH_KERNEL", "7"))
+        mask = binarize(prob, thr)
+        mask = remove_small_components(mask, min_area)
+        mask = morph_smooth(mask, kernel_size)
         ulcer_area_px = int(mask.sum())
         ulcer_area_ratio = float(ulcer_area_px / (image.size[0] * image.size[1]))
         overlay = create_overlay(image, mask)
