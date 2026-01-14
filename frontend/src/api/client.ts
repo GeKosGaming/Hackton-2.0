@@ -17,7 +17,19 @@ export async function segmentImage(file: File): Promise<SegmentResponse> {
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    const message = payload?.detail?.message || payload?.detail || "Request failed";
+    const detail = payload?.detail;
+    let message = "Request failed";
+    if (typeof detail === "string") {
+      message = detail;
+    } else if (detail && typeof detail === "object") {
+      if (typeof detail.message === "string") {
+        message = detail.message;
+      } else if (typeof detail.detail === "string") {
+        message = detail.detail;
+      } else {
+        message = JSON.stringify(detail);
+      }
+    }
     throw new Error(message);
   }
   return response.json();

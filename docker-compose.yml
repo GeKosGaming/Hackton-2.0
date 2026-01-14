@@ -8,6 +8,9 @@ services:
       - "8000:8000"
     environment:
       - CORS_ORIGINS=http://localhost:3000
+      - MODEL_THRESHOLD=0.65
+      - MIN_COMPONENT_AREA=800
+      - MORPH_KERNEL=7
   frontend:
     build:
       context: ./frontend
