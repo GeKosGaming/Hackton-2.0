@@ -1,0 +1,11 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.swp
+.vscode
+.idea
+.env
+models/*.pth
+models/*.tar
+vendor/corneal_ulcer_segmentation/src

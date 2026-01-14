@@ -1,0 +1,56 @@
+stages:
+  - test
+  - build
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+
+test:
+  stage: test
+  image: docker:24.0.7
+  services:
+    - docker:24.0.7-dind
+  script:
+    - docker build -t corneal-backend ./backend
+    - docker run -d --name corneal-backend -p 8000:8000 corneal-backend
+    - apk add --no-cache curl jq
+    - echo "Waiting for backend..."
+    - for i in $(seq 1 10); do curl -sf http://localhost:8000/health && break || sleep 2; done
+    - curl -sf http://localhost:8000/health
+    - |
+      if [ -f backend/tests/assets/sample1.jpg ]; then
+        echo "Running segment smoke test"
+        STATUS=$(curl -s -o response.json -w "%{http_code}" -F file=@backend/tests/assets/sample1.jpg http://localhost:8000/api/v1/segment)
+        if [ "$STATUS" != "200" ]; then
+          echo "Segment endpoint returned status $STATUS"
+          cat response.json || true
+          exit 1
+        fi
+        MASK=$(jq -r '.mask_png_base64' response.json)
+        OVERLAY=$(jq -r '.overlay_png_base64' response.json)
+        if [ -z "$MASK" ] || [ -z "$OVERLAY" ] || [ "$MASK" = "null" ] || [ "$OVERLAY" = "null" ]; then
+          echo "Missing base64 outputs"
+          exit 1
+        fi
+      else
+        echo "No sample image found at backend/tests/assets/sample1.jpg; skipping segment test."
+      fi
+    - docker rm -f corneal-backend
+
+build:
+  stage: build
+  image: docker:24.0.7
+  services:
+    - docker:24.0.7-dind
+  script:
+    - |
+      if [ -z "$CI_REGISTRY" ] || [ -z "$CI_REGISTRY_IMAGE" ]; then
+        echo "Registry not configured; skipping push."
+        exit 0
+      fi
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE/backend:latest" ./backend
+    - docker build -t "$CI_REGISTRY_IMAGE/frontend:latest" ./frontend
+    - docker push "$CI_REGISTRY_IMAGE/backend:latest"
+    - docker push "$CI_REGISTRY_IMAGE/frontend:latest"
