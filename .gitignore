@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+node_modules/
+frontend/dist/
+backend/models/*.pth
+backend/models/*.tar
+backend/vendor/corneal_ulcer_segmentation/src/
+backend/tests/assets/*
+!backend/tests/assets/.gitkeep
