@@ -4,7 +4,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.services.model_loader import ModelAssetsMissing
+from app.services.vendor_inference import ModelAssetsMissing
 from app.services.segment import SegmentService
 from app.utils.hashing import sha256_bytes
 from app.utils.image_io import load_image_from_bytes
@@ -22,11 +22,15 @@ async def health():
 
 @router.get("/version")
 async def version():
+    status = segment_service.model_status()
     return {
         "build_date": settings.build_date,
+        "model_loaded": status.get("model_loaded", False),
         "model_path": str(settings.model_path),
-        "model_loaded": segment_service.model_ready,
-        "git_commit": settings.git_commit or None,
+        "vendor_path": str(settings.vendor_root),
+        "error": status.get("error"),
+        "detail": status.get("detail"),
+        "expected_paths": status.get("expected_paths"),
     }
 
 
@@ -43,11 +47,13 @@ async def segment(file: UploadFile = File(...)):
         image = load_image_from_bytes(raw)
         result = segment_service.segment(image, input_hash)
     except ModelAssetsMissing as exc:
+        logger.error("Model assets missing: %s", exc)
         raise HTTPException(
             status_code=503,
             detail={
-                "error": "MODEL_ASSETS_MISSING",
-                "message": str(exc),
+                "code": "MODEL_ASSETS_MISSING",
+                "detail": exc.detail,
+                "expected_paths": exc.expected_paths,
             },
         ) from exc
     except ValueError as exc:

@@ -1,16 +1,13 @@
 services:
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: corneal-backend
     ports:
       - "8000:8000"
     environment:
       - CORS_ORIGINS=http://localhost:3000
-    volumes:
-      - ./backend/models:/app/models
-      - ./backend/vendor:/app/vendor
-      - ./backend/tests/assets:/app/tests/assets
   frontend:
     build:
       context: ./frontend
