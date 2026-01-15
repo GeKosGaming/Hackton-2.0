@@ -1,3 +1,5 @@
+import RU from "../i18n/ru";
+
 interface Props {
   title: string;
   image: string;
@@ -11,7 +13,7 @@ function ResultView({ title, image }: Props) {
         {image ? (
           <img className="result-image" src={image} alt={title} />
         ) : (
-          <span>No image</span>
+          <span>{RU.results.noImage}</span>
         )}
       </div>
     </div>

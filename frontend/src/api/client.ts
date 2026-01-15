@@ -9,6 +9,8 @@ export interface SegmentResponse {
   cache_hit: boolean;
 }
 
+const hasCyrillic = (value: string) => /[А-Яа-яЁё]/.test(value);
+
 export async function segmentImage(file: File): Promise<SegmentResponse> {
   const formData = new FormData();
   formData.append("file", file);
@@ -19,19 +21,25 @@ export async function segmentImage(file: File): Promise<SegmentResponse> {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     const detail = payload?.detail;
-    let message = "Request failed";
+    let detailMessage: string | null = null;
     if (typeof detail === "string") {
-      message = detail;
+      detailMessage = detail;
     } else if (detail && typeof detail === "object") {
       if (typeof detail.detail === "string") {
-        message = detail.detail;
+        detailMessage = detail.detail;
       } else {
-        message = JSON.stringify(detail);
+        detailMessage = JSON.stringify(detail);
       }
     } else if (typeof payload?.message === "string") {
-      message = payload.message;
+      detailMessage = payload.message;
     }
-    throw new Error(message);
+    if (!detailMessage) {
+      throw new Error("Не удалось выполнить запрос.");
+    }
+    if (hasCyrillic(detailMessage)) {
+      throw new Error(detailMessage);
+    }
+    throw new Error(`Ошибка запроса: ${detailMessage}`);
   }
   return response.json();
 }

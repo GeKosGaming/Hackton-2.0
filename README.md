@@ -1,10 +1,10 @@
-# Corneal Ulcer Segmentation Prototype
+# Прототип сегментации язвы роговицы
 
-FastAPI + React prototype for corneal ulcer segmentation with Docker Compose and GitLab CI.
+Прототип на FastAPI + React для сегментации язвы роговицы с Docker Compose и GitLab CI.
 
-## Model assets in this repo
+## Модельные ассеты в репозитории
 
-Model vendor files are already present under:
+Файлы модели уже лежат здесь:
 
 ```
 hack2-main/corneal_ulcer_segmentation/
@@ -13,10 +13,10 @@ hack2-main/corneal_ulcer_segmentation/
   weights/
 ```
 
-The backend uses `hack2-main/corneal_ulcer_segmentation/inference.py` plus
-`hack2-main/corneal_ulcer_segmentation/weights/model_best_0.pth.tar` by default.
-If you need to swap weights, replace the file inside `weights/` with the new
-checkpoint (or update `backend/app/config.py`).
+Бэкенд по умолчанию использует `hack2-main/corneal_ulcer_segmentation/inference.py` и
+`hack2-main/corneal_ulcer_segmentation/weights/model_best_0.pth.tar`.
+Если нужно заменить веса, подмените файл внутри `weights/` новым чекпоинтом
+(или обновите `backend/app/config.py`).
 
 ## Быстрый старт
 
@@ -24,29 +24,29 @@ checkpoint (or update `backend/app/config.py`).
 docker compose up --build
 ```
 
-Open the UI at [http://localhost:3000](http://localhost:3000).
+Откройте UI по адресу [http://localhost:3000](http://localhost:3000).
 
 ## Примеры curl
 
-Health check:
+Проверка здоровья:
 
 ```bash
 curl http://localhost:8000/health
 ```
 
-Version info:
+Информация о версии:
 
 ```bash
 curl http://localhost:8000/version
 ```
 
-Segment an image:
+Сегментация изображения:
 
 ```bash
 curl -F file=@backend/tests/assets/sample1.jpg http://localhost:8000/api/v1/segment
 ```
 
-Metrics:
+Метрики:
 
 ```bash
 curl http://localhost:8000/metrics
@@ -67,42 +67,31 @@ curl http://localhost:8000/metrics
 
 ## Тюнинг качества
 
-Настройки качества/постобработки задаются через env (см. `docker-compose.yml`):
+Настройки качества и постобработки задаются через env (см. `docker-compose.yml`):
 
-- `MODEL_THRESHOLD` (default `0.65`): probability threshold for binarization.
-- `MIN_COMPONENT_AREA` (default `800`): remove connected components smaller than
-  this pixel area.
-- `MORPH_KERNEL` (default `7`): kernel size (pixels) for morphological
-  open+close smoothing.
+- `MODEL_THRESHOLD` (default `0.65`): порог вероятности для бинаризации.
+- `MIN_COMPONENT_AREA` (default `800`): удаление связных компонент меньше
+  указанной площади в пикселях.
+- `MORPH_KERNEL` (default `7`): размер ядра (пиксели) для сглаживания
+  морфологическим open+close.
+
+Рекомендации:
+
+- Если маска слишком толстая или пропадает, уменьшите `MODEL_THRESHOLD` или
+  `MIN_COMPONENT_AREA`.
+- Если видно слишком много шума, увеличьте `MODEL_THRESHOLD` или
+  `MIN_COMPONENT_AREA`.
 
 При необходимости можно задавать `MODEL_INPUT_SIZE` для окружения инференса
 (используется, если поддерживается моделью).
 
-## Post-processing controls
+## Устранение неполадок
 
-The backend applies a lightweight post-processing step after inference to reduce
-false positives (tear film glare/branches) and smooth edges. You can tune it via
-environment variables (see `docker-compose.yml`):
+**MODEL_ASSETS_MISSING** означает, что бэкенд не нашёл исходники вендора или веса.
+Ожидаемые пути возвращаются через `/version` и `/api/v1/segment`.
 
-- `MODEL_THRESHOLD` (default `0.65`): probability threshold for binarization.
-- `MIN_COMPONENT_AREA` (default `800`): remove connected components smaller than
-  this pixel area.
-- `MORPH_KERNEL` (default `7`): kernel size (pixels) for morphological
-  open+close smoothing.
+## Примечания
 
-Recommendations:
-
-- If the mask is too thick or disappearing, lower `MODEL_THRESHOLD` or
-  `MIN_COMPONENT_AREA`.
-- If you see too much noise, raise `MODEL_THRESHOLD` or `MIN_COMPONENT_AREA`.
-
-## Troubleshooting
-
-**MODEL_ASSETS_MISSING** means the backend did not find the vendor source or weights.
-Expected paths are reported by `/version` and `/api/v1/segment`.
-
-## Notes
-
-The frontend communicates with the backend via `/api/*` through the bundled Nginx
-proxy. The backend uses an explicit adapter around the vendor `inference.py` and
-keeps model loading on CPU.
+Фронтенд общается с бэкендом через `/api/*` благодаря прокси Nginx.
+Бэкенд использует явный адаптер вокруг вендорского `inference.py` и
+держит загрузку модели на CPU.
