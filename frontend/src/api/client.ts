@@ -6,6 +6,7 @@ export interface SegmentResponse {
   inference_ms: number;
   input_sha256: string;
   model_path: string;
+  cache_hit: boolean;
 }
 
 export async function segmentImage(file: File): Promise<SegmentResponse> {
@@ -22,13 +23,13 @@ export async function segmentImage(file: File): Promise<SegmentResponse> {
     if (typeof detail === "string") {
       message = detail;
     } else if (detail && typeof detail === "object") {
-      if (typeof detail.message === "string") {
-        message = detail.message;
-      } else if (typeof detail.detail === "string") {
+      if (typeof detail.detail === "string") {
         message = detail.detail;
       } else {
         message = JSON.stringify(detail);
       }
+    } else if (typeof payload?.message === "string") {
+      message = payload.message;
     }
     throw new Error(message);
   }
