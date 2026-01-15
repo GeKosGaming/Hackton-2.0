@@ -28,9 +28,10 @@ class SegmentService:
     def model_status(self) -> dict:
         return self._vendor.status(attempt_load=True)
 
-    def segment(self, image: Image.Image, input_hash: str) -> Dict[str, Any]:
+    def segment(self, image: Image.Image, input_hash: str) -> tuple[Dict[str, Any], bool, float]:
         if input_hash in self._cache:
-            return self._cache[input_hash]
+            cached = self._cache[input_hash]
+            return dict(cached), True, 0.0
         start = time.perf_counter()
         prob = self._vendor.predict(image)
         thr = float(os.getenv("MODEL_THRESHOLD", "0.65"))
@@ -51,4 +52,4 @@ class SegmentService:
         elapsed = (time.perf_counter() - start) * 1000
         logger.info("Inference completed in %.2f ms", elapsed)
         self._cache[input_hash] = response
-        return response
+        return dict(response), False, elapsed

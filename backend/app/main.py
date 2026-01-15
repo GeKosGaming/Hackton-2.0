@@ -23,7 +23,11 @@ app.include_router(router)
 
 @app.on_event("startup")
 def log_model_assets() -> None:
-    logger.info("Model assets base_dir=%s", settings.base_dir)
+    logger.info(
+        "Model assets base_dir=%s exists=%s",
+        settings.base_dir,
+        settings.base_dir.exists(),
+    )
     logger.info(
         "Model assets vendor_root=%s exists=%s",
         settings.vendor_root,
