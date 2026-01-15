@@ -6,9 +6,10 @@ interface Props {
   onFileChange: (file: File | null) => void;
   onAnalyze: () => void;
   disabled?: boolean;
+  notices?: string[];
 }
 
-function Uploader({ file, onFileChange, onAnalyze, disabled }: Props) {
+function Uploader({ file, onFileChange, onAnalyze, disabled, notices }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const inputId = useId();
 
@@ -54,6 +55,15 @@ function Uploader({ file, onFileChange, onAnalyze, disabled }: Props) {
           />
         </div>
         {file && <div className="file-meta">{RU.uploader.selectedFile(file.name)}</div>}
+        {notices && notices.length > 0 && (
+          <div className="notice-list" role="status">
+            {notices.map((notice) => (
+              <div key={notice} className="notice">
+                {notice}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <button className="btn primary" onClick={onAnalyze} disabled={disabled}>

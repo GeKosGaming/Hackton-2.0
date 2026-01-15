@@ -5,7 +5,27 @@ import ResultView from "./components/ResultView";
 import { segmentImage, SegmentResponse } from "./api/client";
 import RU from "./i18n/ru";
 
-type HealthStatus = "checking" | "online" | "offline";
+type HealthStatus = "online" | "offline";
+type DisplayStatus = "online" | "offline" | "busy";
+
+interface MetricLabelProps {
+  label: string;
+  tooltip: string;
+  accent?: boolean;
+}
+
+function MetricLabel({ label, tooltip, accent }: MetricLabelProps) {
+  return (
+    <div className={`metric-label ${accent ? "accent" : ""}`}>
+      {accent && <span className="metric-indicator" aria-hidden="true" />}
+      <span>{label}</span>
+      <span className="tooltip" tabIndex={0} role="button" aria-label={`${label} info`}>
+        ⓘ
+        <span className="tooltip-content">{tooltip}</span>
+      </span>
+    </div>
+  );
+}
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -13,8 +33,9 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SegmentResponse | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
-  const [backendStatus, setBackendStatus] = useState<HealthStatus>("checking");
+  const [backendStatus, setBackendStatus] = useState<HealthStatus>("offline");
   const [logoError, setLogoError] = useState(false);
+  const [qualityNotices, setQualityNotices] = useState<string[]>([]);
 
   useEffect(() => {
     if (!file) {
@@ -48,6 +69,45 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!file) {
+      setQualityNotices([]);
+      return;
+    }
+
+    const notices: string[] = [];
+    if (file.size > 10 * 1024 * 1024) {
+      notices.push(RU.uploader.notices.largeFile);
+    }
+    setQualityNotices(notices);
+
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    let isMounted = true;
+
+    image.onload = () => {
+      if (!isMounted) return;
+      const minSide = Math.min(image.width, image.height);
+      if (minSide < 600) {
+        setQualityNotices((current) => [
+          ...new Set([...current, RU.uploader.notices.lowResolution]),
+        ]);
+      }
+      URL.revokeObjectURL(url);
+    };
+
+    image.onerror = () => {
+      if (!isMounted) return;
+      URL.revokeObjectURL(url);
+    };
+
+    image.src = url;
+    return () => {
+      isMounted = false;
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
   const handleAnalyze = async () => {
     if (!file) {
       setError(RU.errors.selectFile);
@@ -67,12 +127,17 @@ function App() {
     }
   };
 
+  const displayStatus: DisplayStatus = useMemo(() => {
+    if (backendStatus === "offline") return "offline";
+    return loading ? "busy" : "online";
+  }, [backendStatus, loading]);
+
   const backendLabel = useMemo(() => {
-    if (backendStatus === "checking") return RU.backendStatus.checking;
-    return backendStatus === "online"
+    if (displayStatus === "busy") return RU.backendStatus.busy;
+    return displayStatus === "online"
       ? RU.backendStatus.online
       : RU.backendStatus.offline;
-  }, [backendStatus]);
+  }, [displayStatus]);
 
   return (
     <div className="app">
@@ -99,7 +164,7 @@ function App() {
             </div>
           </div>
           <div className="status-badge">
-            <span className={`status-dot ${backendStatus}`} aria-hidden="true" />
+            <span className={`status-dot ${displayStatus}`} aria-hidden="true" />
             <span>{backendLabel}</span>
           </div>
         </header>
@@ -111,6 +176,7 @@ function App() {
               onFileChange={setFile}
               onAnalyze={handleAnalyze}
               disabled={loading}
+              notices={qualityNotices}
             />
           </div>
           {error && <div className="alert">{error}</div>}
@@ -122,6 +188,10 @@ function App() {
             <ResultView
               title={RU.results.overlay}
               image={result ? `data:image/png;base64,${result.overlay_png_base64}` : ""}
+              hoverImage={previewUrl}
+              enableHoverSwap
+              isLoading={loading}
+              loadingText={RU.results.segmenting}
             />
           </div>
         </section>
@@ -132,23 +202,38 @@ function App() {
               <h2 className="result-title">{RU.results.metrics}</h2>
               <div className="metrics-table">
                 <div className="metrics-row">
-                  <span>{RU.metrics.ulcerAreaRatio}</span>
-                  <span>{(result.ulcer_area_ratio * 100).toFixed(2)}%</span>
+                  <MetricLabel
+                    label={RU.metrics.ulcerAreaRatio}
+                    tooltip={RU.metricsTooltips.ulcerAreaRatio}
+                    accent
+                  />
+                  <span className="metric-value accent">
+                    {(result.ulcer_area_ratio * 100).toFixed(2)}%
+                  </span>
                 </div>
                 <div className="metrics-row">
-                  <span>{RU.metrics.ulcerAreaPixels}</span>
+                  <MetricLabel
+                    label={RU.metrics.ulcerAreaPixels}
+                    tooltip={RU.metricsTooltips.ulcerAreaPixels}
+                  />
                   <span>
                     {result.ulcer_area_px} {RU.metrics.unitPixels}
                   </span>
                 </div>
                 <div className="metrics-row">
-                  <span>{RU.metrics.inferenceTime}</span>
+                  <MetricLabel
+                    label={RU.metrics.inferenceTime}
+                    tooltip={RU.metricsTooltips.inferenceTime}
+                  />
                   <span>
                     {result.inference_ms} {RU.metrics.unitMs}
                   </span>
                 </div>
                 <div className="metrics-row">
-                  <span>{RU.metrics.cacheHit}</span>
+                  <MetricLabel
+                    label={RU.metrics.cacheHit}
+                    tooltip={RU.metricsTooltips.cacheHit}
+                  />
                   <span>{result.cache_hit ? RU.metrics.yes : RU.metrics.no}</span>
                 </div>
               </div>
