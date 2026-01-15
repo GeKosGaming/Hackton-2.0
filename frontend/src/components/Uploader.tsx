@@ -1,4 +1,5 @@
 import { DragEvent, useId, useState } from "react";
+import RU from "../i18n/ru";
 
 interface Props {
   file: File | null;
@@ -37,11 +38,11 @@ function Uploader({ file, onFileChange, onAnalyze, disabled }: Props) {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
       >
-        <p className="dropzone-title">Drag & drop a corneal image</p>
-        <p className="dropzone-subtitle">PNG or JPG · Max 10 MB recommended</p>
+        <p className="dropzone-title">{RU.uploader.title}</p>
+        <p className="dropzone-subtitle">{RU.uploader.subtitle}</p>
         <div className="action-row">
           <label className="btn secondary" htmlFor={inputId}>
-            Select file
+            {RU.uploader.selectFile}
           </label>
           <input
             id={inputId}
@@ -52,17 +53,17 @@ function Uploader({ file, onFileChange, onAnalyze, disabled }: Props) {
             disabled={disabled}
           />
         </div>
-        {file && <div className="file-meta">Selected: {file.name}</div>}
+        {file && <div className="file-meta">{RU.uploader.selectedFile(file.name)}</div>}
       </div>
 
       <button className="btn primary" onClick={onAnalyze} disabled={disabled}>
         {disabled ? (
           <>
             <span className="spinner" />
-            Analyzing...
+            {RU.uploader.analyzing}
           </>
         ) : (
-          "Analyze"
+          RU.uploader.analyze
         )}
       </button>
     </div>

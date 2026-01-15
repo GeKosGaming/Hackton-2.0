@@ -3,6 +3,7 @@ import "./App.css";
 import Uploader from "./components/Uploader";
 import ResultView from "./components/ResultView";
 import { segmentImage, SegmentResponse } from "./api/client";
+import RU from "./i18n/ru";
 
 type HealthStatus = "checking" | "online" | "offline";
 
@@ -49,7 +50,7 @@ function App() {
 
   const handleAnalyze = async () => {
     if (!file) {
-      setError("Please select an image first.");
+      setError(RU.errors.selectFile);
       return;
     }
     setLoading(true);
@@ -59,7 +60,7 @@ function App() {
       const response = await segmentImage(file);
       setResult(response);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Unexpected error";
+      const message = err instanceof Error ? err.message : RU.errors.unexpected;
       setError(message);
     } finally {
       setLoading(false);
@@ -67,8 +68,10 @@ function App() {
   };
 
   const backendLabel = useMemo(() => {
-    if (backendStatus === "checking") return "Backend: checking";
-    return backendStatus === "online" ? "Backend: online" : "Backend: offline";
+    if (backendStatus === "checking") return RU.backendStatus.checking;
+    return backendStatus === "online"
+      ? RU.backendStatus.online
+      : RU.backendStatus.offline;
   }, [backendStatus]);
 
   return (
@@ -80,7 +83,7 @@ function App() {
               {!logoError ? (
                 <img
                   src="/logo.svg"
-                  alt="Corneal Ulcer Segmentation logo"
+                  alt={RU.logoAlt}
                   onError={() => setLogoError(true)}
                 />
               ) : (
@@ -89,9 +92,9 @@ function App() {
               )}
             </div>
             <div>
-              <h1 className="brand-title">Corneal Ulcer Segmentation</h1>
+              <h1 className="brand-title">{RU.appTitle}</h1>
               <p className="brand-subtitle">
-                Upload a corneal image to generate a segmentation overlay.
+                {RU.appSubtitle}
               </p>
             </div>
           </div>
@@ -115,9 +118,9 @@ function App() {
 
         <section className="section">
           <div className="grid-results">
-            <ResultView title="Original" image={previewUrl} />
+            <ResultView title={RU.results.original} image={previewUrl} />
             <ResultView
-              title="Overlay"
+              title={RU.results.overlay}
               image={result ? `data:image/png;base64,${result.overlay_png_base64}` : ""}
             />
           </div>
@@ -126,23 +129,27 @@ function App() {
         {result && (
           <section className="section">
             <div className="card">
-              <h2 className="result-title">Metrics</h2>
+              <h2 className="result-title">{RU.results.metrics}</h2>
               <div className="metrics-table">
                 <div className="metrics-row">
-                  <span>Ulcer area ratio</span>
+                  <span>{RU.metrics.ulcerAreaRatio}</span>
                   <span>{(result.ulcer_area_ratio * 100).toFixed(2)}%</span>
                 </div>
                 <div className="metrics-row">
-                  <span>Ulcer area pixels</span>
-                  <span>{result.ulcer_area_px}</span>
+                  <span>{RU.metrics.ulcerAreaPixels}</span>
+                  <span>
+                    {result.ulcer_area_px} {RU.metrics.unitPixels}
+                  </span>
                 </div>
                 <div className="metrics-row">
-                  <span>Inference time</span>
-                  <span>{result.inference_ms} ms</span>
+                  <span>{RU.metrics.inferenceTime}</span>
+                  <span>
+                    {result.inference_ms} {RU.metrics.unitMs}
+                  </span>
                 </div>
                 <div className="metrics-row">
-                  <span>Cache hit</span>
-                  <span>{result.cache_hit ? "Yes" : "No"}</span>
+                  <span>{RU.metrics.cacheHit}</span>
+                  <span>{result.cache_hit ? RU.metrics.yes : RU.metrics.no}</span>
                 </div>
               </div>
             </div>
