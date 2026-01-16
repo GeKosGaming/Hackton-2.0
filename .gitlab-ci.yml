@@ -5,6 +5,7 @@ stages:
 variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
+  VITE_BACKEND_URL: "http://localhost:8000"
 
 test:
   stage: test
@@ -51,6 +52,6 @@ build:
       fi
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker build -f backend/Dockerfile -t "$CI_REGISTRY_IMAGE/backend:latest" .
-    - docker build -t "$CI_REGISTRY_IMAGE/frontend:latest" ./frontend
+    - docker build --build-arg VITE_BACKEND_URL="$VITE_BACKEND_URL" -t "$CI_REGISTRY_IMAGE/frontend:latest" ./frontend
     - docker push "$CI_REGISTRY_IMAGE/backend:latest"
     - docker push "$CI_REGISTRY_IMAGE/frontend:latest"

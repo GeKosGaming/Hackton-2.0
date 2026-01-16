@@ -50,6 +50,7 @@ function Uploader({ file, onFileChange, onAnalyze, disabled, notices }: Props) {
             className="file-input"
             type="file"
             accept="image/png,image/jpeg"
+            aria-label={RU.uploader.selectFile}
             onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
             disabled={disabled}
           />

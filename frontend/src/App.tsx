@@ -2,30 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 import Uploader from "./components/Uploader";
 import ResultView from "./components/ResultView";
-import { segmentImage, SegmentResponse } from "./api/client";
+import { buildBackendUrl, segmentImage, SegmentResponse } from "./api/client";
 import RU from "./i18n/ru";
+import InfoLabel from "./components/InfoLabel";
+import ParameterControls from "./components/ParameterControls";
 
 type HealthStatus = "online" | "offline";
 type DisplayStatus = "online" | "offline" | "busy";
-
-interface MetricLabelProps {
-  label: string;
-  tooltip: string;
-  accent?: boolean;
-}
-
-function MetricLabel({ label, tooltip, accent }: MetricLabelProps) {
-  return (
-    <div className={`metric-label ${accent ? "accent" : ""}`}>
-      {accent && <span className="metric-indicator" aria-hidden="true" />}
-      <span>{label}</span>
-      <span className="tooltip" tabIndex={0} role="button" aria-label={`${label} info`}>
-        ⓘ
-        <span className="tooltip-content">{tooltip}</span>
-      </span>
-    </div>
-  );
-}
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -36,6 +19,9 @@ function App() {
   const [backendStatus, setBackendStatus] = useState<HealthStatus>("offline");
   const [logoError, setLogoError] = useState(false);
   const [qualityNotices, setQualityNotices] = useState<string[]>([]);
+  const [modelThreshold, setModelThreshold] = useState(0.65);
+  const [minComponentArea, setMinComponentArea] = useState(800);
+  const [morphKernel, setMorphKernel] = useState(7);
 
   useEffect(() => {
     if (!file) {
@@ -52,7 +38,7 @@ function App() {
 
     const checkHealth = async () => {
       try {
-        const response = await fetch("/health", { cache: "no-store" });
+        const response = await fetch(buildBackendUrl("/health"), { cache: "no-store" });
         if (!isMounted) return;
         setBackendStatus(response.ok ? "online" : "offline");
       } catch {
@@ -117,7 +103,11 @@ function App() {
     setError(null);
     setResult(null);
     try {
-      const response = await segmentImage(file);
+      const response = await segmentImage(file, {
+        modelThreshold,
+        minComponentArea,
+        morphKernel,
+      });
       setResult(response);
     } catch (err) {
       const message = err instanceof Error ? err.message : RU.errors.unexpected;
@@ -170,14 +160,26 @@ function App() {
         </header>
 
         <section className="section">
-          <div className="card">
-            <Uploader
-              file={file}
-              onFileChange={setFile}
-              onAnalyze={handleAnalyze}
-              disabled={loading}
-              notices={qualityNotices}
-            />
+          <div className="grid-controls">
+            <div className="card">
+              <Uploader
+                file={file}
+                onFileChange={setFile}
+                onAnalyze={handleAnalyze}
+                disabled={loading}
+                notices={qualityNotices}
+              />
+            </div>
+            <div className="card">
+              <ParameterControls
+                modelThreshold={modelThreshold}
+                minComponentArea={minComponentArea}
+                morphKernel={morphKernel}
+                onModelThresholdChange={setModelThreshold}
+                onMinComponentAreaChange={setMinComponentArea}
+                onMorphKernelChange={setMorphKernel}
+              />
+            </div>
           </div>
           {error && <div className="alert">{error}</div>}
         </section>
@@ -200,9 +202,9 @@ function App() {
           <section className="section">
             <div className="card">
               <h2 className="result-title">{RU.results.metrics}</h2>
-              <div className="metrics-table">
-                <div className="metrics-row">
-                  <MetricLabel
+              <div className="metrics-grid">
+                <div className="metric-card">
+                  <InfoLabel
                     label={RU.metrics.ulcerAreaRatio}
                     tooltip={RU.metricsTooltips.ulcerAreaRatio}
                     accent
@@ -211,8 +213,8 @@ function App() {
                     {(result.ulcer_area_ratio * 100).toFixed(2)}%
                   </span>
                 </div>
-                <div className="metrics-row">
-                  <MetricLabel
+                <div className="metric-card">
+                  <InfoLabel
                     label={RU.metrics.ulcerAreaPixels}
                     tooltip={RU.metricsTooltips.ulcerAreaPixels}
                   />
@@ -220,8 +222,8 @@ function App() {
                     {result.ulcer_area_px} {RU.metrics.unitPixels}
                   </span>
                 </div>
-                <div className="metrics-row">
-                  <MetricLabel
+                <div className="metric-card">
+                  <InfoLabel
                     label={RU.metrics.inferenceTime}
                     tooltip={RU.metricsTooltips.inferenceTime}
                   />
@@ -229,8 +231,8 @@ function App() {
                     {result.inference_ms} {RU.metrics.unitMs}
                   </span>
                 </div>
-                <div className="metrics-row">
-                  <MetricLabel
+                <div className="metric-card">
+                  <InfoLabel
                     label={RU.metrics.cacheHit}
                     tooltip={RU.metricsTooltips.cacheHit}
                   />

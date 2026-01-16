@@ -28,15 +28,29 @@ class SegmentService:
     def model_status(self) -> dict:
         return self._vendor.status(attempt_load=True)
 
-    def segment(self, image: Image.Image, input_hash: str) -> tuple[Dict[str, Any], bool, float]:
-        if input_hash in self._cache:
-            cached = self._cache[input_hash]
+    def segment(
+        self,
+        image: Image.Image,
+        input_hash: str,
+        model_threshold: float | None = None,
+        min_component_area: int | None = None,
+        morph_kernel: int | None = None,
+    ) -> tuple[Dict[str, Any], bool, float]:
+        thr = model_threshold if model_threshold is not None else float(os.getenv("MODEL_THRESHOLD", "0.65"))
+        min_area = (
+            min_component_area
+            if min_component_area is not None
+            else int(os.getenv("MIN_COMPONENT_AREA", "800"))
+        )
+        kernel_size = (
+            morph_kernel if morph_kernel is not None else int(os.getenv("MORPH_KERNEL", "7"))
+        )
+        cache_key = f"{input_hash}:{thr:.4f}:{min_area}:{kernel_size}"
+        if cache_key in self._cache:
+            cached = self._cache[cache_key]
             return dict(cached), True, 0.0
         start = time.perf_counter()
         prob = self._vendor.predict(image)
-        thr = float(os.getenv("MODEL_THRESHOLD", "0.65"))
-        min_area = int(os.getenv("MIN_COMPONENT_AREA", "800"))
-        kernel_size = int(os.getenv("MORPH_KERNEL", "7"))
         mask = binarize(prob, thr)
         mask = remove_small_components(mask, min_area)
         mask = morph_smooth(mask, kernel_size)
@@ -51,5 +65,5 @@ class SegmentService:
         }
         elapsed = (time.perf_counter() - start) * 1000
         logger.info("Inference completed in %.2f ms", elapsed)
-        self._cache[input_hash] = response
+        self._cache[cache_key] = response
         return dict(response), False, elapsed

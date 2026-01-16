@@ -9,12 +9,24 @@ export interface SegmentResponse {
   cache_hit: boolean;
 }
 
-const hasCyrillic = (value: string) => /[А-Яа-яЁё]/.test(value);
+export interface SegmentParams {
+  modelThreshold: number;
+  minComponentArea: number;
+  morphKernel: number;
+}
 
-export async function segmentImage(file: File): Promise<SegmentResponse> {
+const hasCyrillic = (value: string) => /[А-Яа-яЁё]/.test(value);
+const backendUrl = (import.meta.env.VITE_BACKEND_URL ?? "").replace(/\/$/, "");
+
+export const buildBackendUrl = (path: string) => `${backendUrl}${path}`;
+
+export async function segmentImage(file: File, params: SegmentParams): Promise<SegmentResponse> {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await fetch("/api/v1/segment", {
+  formData.append("model_threshold", String(params.modelThreshold));
+  formData.append("min_component_area", String(params.minComponentArea));
+  formData.append("morph_kernel", String(params.morphKernel));
+  const response = await fetch(buildBackendUrl("/api/v1/segment"), {
     method: "POST",
     body: formData,
   });

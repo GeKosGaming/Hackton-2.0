@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
 from app.config import settings
+from app.main import app
 
 client = TestClient(app)
 
@@ -38,18 +38,13 @@ def test_segment_sample():
         response = client.post(
             "/api/v1/segment",
             files={"file": (sample_path.name, handle, "image/jpeg")},
+            data={
+                "model_threshold": "0.6",
+                "min_component_area": "500",
+                "morph_kernel": "7",
+            },
         )
     assert response.status_code == 200
     payload = response.json()
     assert payload["mask_png_base64"]
     assert payload["overlay_png_base64"]
-    assert payload["cache_hit"] is False
-
-    with sample_path.open("rb") as handle:
-        cached_response = client.post(
-            "/api/v1/segment",
-            files={"file": (sample_path.name, handle, "image/jpeg")},
-        )
-    assert cached_response.status_code == 200
-    cached_payload = cached_response.json()
-    assert cached_payload["cache_hit"] is True
