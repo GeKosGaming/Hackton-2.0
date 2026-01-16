@@ -2,7 +2,7 @@ import logging
 import os
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.config import settings
@@ -63,7 +63,12 @@ def _error_response(
 
 
 @router.post("/api/v1/segment")
-async def segment(file: UploadFile = File(...)):
+async def segment(
+    file: UploadFile = File(...),
+    model_threshold: float | None = Form(None),
+    min_component_area: int | None = Form(None),
+    morph_kernel: int | None = Form(None),
+):
     metrics_tracker.record_request()
     input_hash = None
     try:
@@ -84,7 +89,13 @@ async def segment(file: UploadFile = File(...)):
     input_hash = sha256_bytes(raw)
     try:
         image = load_image_from_bytes(raw)
-        result, cache_hit, inference_ms = segment_service.segment(image, input_hash)
+        result, cache_hit, inference_ms = segment_service.segment(
+            image,
+            input_hash,
+            model_threshold=model_threshold,
+            min_component_area=min_component_area,
+            morph_kernel=morph_kernel,
+        )
     except ModelAssetsMissing as exc:
         logger.error("Model assets missing: %s", exc)
         metrics_tracker.record_error()

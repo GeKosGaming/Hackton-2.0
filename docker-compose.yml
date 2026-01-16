@@ -14,8 +14,12 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL}
     container_name: corneal-frontend
     ports:
       - "3000:80"
     depends_on:
       - backend
+    environment:
+      - VITE_BACKEND_URL=${VITE_BACKEND_URL}
