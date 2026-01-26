@@ -13,6 +13,12 @@ interface Props {
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
+const parseNumberInput = (raw: string, fallback: number) => {
+  const normalized = raw.replace(",", ".");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
 function ParameterControls({
   modelThreshold,
   minComponentArea,
@@ -43,7 +49,11 @@ function ParameterControls({
             value={modelThreshold}
             onChange={(event) =>
               onModelThresholdChange(
-                clamp(Number(event.target.value), 0.1, 0.95),
+                clamp(
+                  parseNumberInput(event.target.value, modelThreshold),
+                  0.1,
+                  0.95,
+                ),
               )
             }
           />
@@ -56,7 +66,11 @@ function ParameterControls({
             value={modelThreshold}
             onChange={(event) =>
               onModelThresholdChange(
-                clamp(Number(event.target.value), 0.1, 0.95),
+                clamp(
+                  parseNumberInput(event.target.value, modelThreshold),
+                  0.1,
+                  0.95,
+                ),
               )
             }
           />
@@ -80,7 +94,11 @@ function ParameterControls({
             value={minComponentArea}
             onChange={(event) =>
               onMinComponentAreaChange(
-                clamp(Number(event.target.value), 0, 5000),
+                clamp(
+                  parseNumberInput(event.target.value, minComponentArea),
+                  0,
+                  5000,
+                ),
               )
             }
           />
@@ -93,7 +111,11 @@ function ParameterControls({
             value={minComponentArea}
             onChange={(event) =>
               onMinComponentAreaChange(
-                clamp(Number(event.target.value), 0, 5000),
+                clamp(
+                  parseNumberInput(event.target.value, minComponentArea),
+                  0,
+                  5000,
+                ),
               )
             }
           />
@@ -117,7 +139,11 @@ function ParameterControls({
             value={morphKernel}
             onChange={(event) =>
               onMorphKernelChange(
-                clamp(Number(event.target.value), 1, 31),
+                clamp(
+                  parseNumberInput(event.target.value, morphKernel),
+                  1,
+                  31,
+                ),
               )
             }
           />
@@ -130,7 +156,11 @@ function ParameterControls({
             value={morphKernel}
             onChange={(event) =>
               onMorphKernelChange(
-                clamp(Number(event.target.value), 1, 31),
+                clamp(
+                  parseNumberInput(event.target.value, morphKernel),
+                  1,
+                  31,
+                ),
               )
             }
           />
